@@ -1,0 +1,22 @@
+<!doctype html><html lang="ms"><head><meta charset="utf-8"><title>RPH Beres</title><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="popup.css"></head><body>
+<header><img src="assets/icon.svg" alt="" width="32" height="32"><h1>RPH Beres</h1><span class="version">v1.1</span></header>
+<div class="tabs" role="tablist"><button role="tab" id="tabSemak" aria-controls="paneSemak">Semak</button><button role="tab" id="tabIsi" aria-controls="paneIsi">Isi RPH</button><button role="tab" id="tabPukal" aria-controls="panePukal">Pukal</button></div>
+<main>
+<section id="paneSemak" role="tabpanel" aria-labelledby="tabSemak"><h2 id="sumHead"></h2><div id="strip" aria-hidden="true"></div><p id="sumNote" class="fine"></p><button id="auditStart" class="primary">Semak semua sekarang</button><button id="auditOpen" class="secondary">Buka laporan penuh</button></section>
+<section id="paneIsi" role="tabpanel" aria-labelledby="tabIsi" hidden><p id="status" role="status">Memeriksa halaman Yilmu…</p>
+ <div id="dashboard" hidden><h2>RPH belum dihantar</h2><p id="week" class="fine"></p><div id="cards"></div><button id="refresh" class="secondary">Cari semula</button></div>
+ <div id="editor" hidden><h2 id="subject"></h2><p class="fine"><span id="classinfo"></span>, <span id="date"></span></p><label id="chooseLabel" for="choose" hidden>Fokus sesi ini</label><select id="choose" hidden></select>
+  <h3 id="title"></h3><p id="source" class="fine"></p><div id="warning" class="warning" hidden></div>
+  <details open><summary>Standard kandungan dan pembelajaran</summary><div id="pairs"></div></details><details><summary>Lihat isi RPH</summary><div id="fields"></div></details>
+  <fieldset id="reflectBox"><legend>Refleksi</legend><label for="rfOff">Status PdP</label><select id="rfOff"></select><label for="rfNote">Catatan sendiri (tak wajib)</label><textarea id="rfNote" rows="2"></textarea><p id="rfText" class="fine"></p></fieldset>
+  <label class="check"><input id="standards" type="checkbox" checked> Isi SK dan SP sekali</label><button id="fill" class="primary">Isi draf RPH</button><button id="rfFill" class="secondary">Isi refleksi sahaja</button><button id="rfSubmit" class="secondary">Save and Submit RPH ini</button><p class="fine">Semak borang di Yilmu dahulu. Submit hanya berjalan bila objektif, aktiviti dan refleksi sudah berisi.</p></div>
+ <p id="result" role="status" hidden></p></section>
+<section id="panePukal" role="tabpanel" aria-labelledby="tabPukal" hidden><h2>Isi banyak minggu</h2><p class="fine">Buka dashboard Yilmu dahulu. RPH kosong diisi ikut RPT, draf Saved dihantar seperti asal, yang sudah Submitted dilangkau.</p>
+ <div class="range"><label>Dari minggu<input id="batchFrom" type="number" min="1" max="43" value="23"></label><label>Hingga minggu<input id="batchTo" type="number" min="1" max="43" value="23"></label></div>
+ <label for="batchMode">Cara hantar</label><select id="batchMode"><option value="review">Berhenti untuk aku semak</option><option value="auto">Submit dan upload ke Drive automatik</option></select>
+ <details id="gridBox"><summary>Ada PdP yang tak berjalan?</summary><p class="fine">Tukar sesi yang terlibat sahaja. Yang lain dapat refleksi biasa.</p><p id="gridNote" class="fine" role="status"></p><div id="grid"></div></details>
+ <label class="check"><input type="checkbox" id="batchReflect" checked> Lengkapkan refleksi yang kosong atau tertulis 0/0</label>
+ <label class="check"><input type="checkbox" id="batchConsent"> Aku benarkan proses untuk julat ini sahaja</label><button id="batchStart" class="primary">Mula</button>
+ <p id="batchState" role="status">Memuatkan status...</p><div class="controls"><button id="batchPause" class="secondary">Jeda</button><button id="batchResume" class="secondary">Sambung</button><button id="batchStop" class="secondary">Henti</button></div><button id="batchConfirm" class="secondary" hidden>Aku dah semak, teruskan</button>
+ <details><summary>Rekod minggu</summary><div id="batchLog"></div></details></section>
+</main><script src="bank.js"></script><script src="rpt.js"></script><script src="reflect.js"></script><script src="weeks.js"></script><script src="popup-ui.js"></script><script src="popup.js"></script><script src="popup-reflect.js"></script><script src="batch-popup.js"></script><script src="audit-popup.js"></script></body></html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RPH Beres</title><link rel="icon" href="assets/icon-32.png"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="audit.css"></head><body>
+<header><div class="wrap bar"><img src="assets/icon.svg" alt="" width="36" height="36"><strong>RPH Beres</strong><nav><button id="verTop" hidden></button><a id="openY" target="_blank">Buka Yilmu</a><a id="openC" target="_blank">Buka Classroom</a></nav></div></header>
+<main class="wrap">
+<section class="top">
+ <h1 id="headline"></h1>
+ <p id="log" role="status">Belum ada rekod. Tekan butang di bawah untuk mula.</p>
+ <progress id="progress" max="43" value="0" hidden></progress>
+ <div class="actions"><button id="both" class="primary">Semak semua sekarang</button><button id="stop" class="stop" hidden>Henti</button><button id="yilmu" class="secondary">Yilmu sahaja</button><button id="classroom" class="secondary">Classroom sahaja</button></div>
+ <details><summary>Pilihan semakan</summary><div class="opts"><label>Dari minggu <input id="from" type="number" min="1" max="43" value="1"></label><label>hingga <input id="to" type="number" min="1" max="43" value="43"></label><label class="tick"><input id="full" type="checkbox"> Semak semula minggu yang sudah lengkap di Yilmu</label></div></details>
+</section>
+<section id="sendBox" aria-labelledby="sendTitle"><h2 id="sendTitle">Hantar ke Classroom</h2>
+ <p id="sendNote">Lampirkan PDF dari Drive pada tugasan minggu yang sama, kemudian Turn in. Kau pilih minggu dahulu sebelum apa-apa dihantar.</p>
+ <div id="sendList" class="chips" role="group" aria-label="Minggu untuk dihantar"></div>
+ <div class="actions"><button id="prepare" class="secondary">Cari minggu yang sedia</button><button id="send" class="primary" hidden></button></div>
+ <div id="makeBox" hidden><h3>Belum ada PDF dalam Drive</h3><p class="note">Yilmu akan jana PDF bagi minggu yang bertanda dan simpan dalam Drive. RPH yang belum submit tidak disentuh.</p>
+ <div id="makeList" class="chips" role="group" aria-label="Minggu untuk dijana PDF"></div><div class="actions"><button id="make" class="secondary"></button></div></div>
+ <ul id="sendLog"></ul>
+ <details><summary>RPH dah diedit selepas PDF dibuat?</summary><p class="note">PDF lama tidak ikut berubah. Kalau minggu itu sudah Turn in, buka tugasannya di Classroom, tekan Unsubmit dan buang PDF lama. Padam juga PDF lama dalam Drive. Kemudian jana yang baharu di sini dan hantar.</p>
+ <div class="opts"><label>Minggu <input id="remakeWeeks" type="text" placeholder="5, 12" size="10"></label><button id="remake" class="secondary">Jana PDF semula</button></div></details>
+</section>
+<section aria-labelledby="mapTitle"><h2 id="mapTitle">Setahun sepintas lalu</h2>
+ <div id="map"></div>
+ <ul class="legend"><li><i class="k y-full"></i>Yilmu lengkap</li><li><i class="k y-part"></i>Yilmu separuh atau draf</li><li><i class="k y-none"></i>Belum buat</li><li><i class="k y-unk"></i>Belum disemak</li><li><i class="c c-yes"></i>Sudah Turn in</li><li><i class="c c-no"></i>Belum Turn in</li></ul>
+</section>
+<section aria-labelledby="listTitle"><h2 id="listTitle">Senarai minggu</h2>
+ <div id="filters" role="group" aria-label="Tapis senarai"></div>
+ <div class="table-wrap"><table><thead><tr><th>Minggu</th><th>Yilmu</th><th>Classroom</th><th>Apa perlu dibuat</th><th><span class="sr">Pautan</span></th></tr></thead><tbody id="rows"></tbody></table><p id="none" hidden>Tiada minggu dalam kumpulan ini.</p></div>
+</section>
+<section id="verBox" aria-labelledby="verTitle"><h2 id="verTitle">Kemas kini</h2><p id="verNote" class="note" role="status"></p><div class="actions"><button id="verGo" class="primary" hidden>Kemas kini sekarang</button><button id="verCheck" class="secondary">Semak versi baharu</button></div></section></main>
+<script src="batch-core.js"></script><script src="audit-scan.js"></script><script src="weeks.js"></script><script src="audit.js"></script><script src="update.js"></script></body></html>

@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "RPH Beres",
+  "version": "1.1.0",
+  "description": "Semak, isi dan hantar RPH di Yilmu dan Google Classroom.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "RPH Beres",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "assets/icon-16.png",
+      "32": "assets/icon-32.png",
+      "48": "assets/icon-48.png",
+      "128": "assets/icon-128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.yilmu.com/*",
+        "https://yilmu.com/*"
+      ],
+      "js": [
+        "bank.js",
+        "rpt.js",
+        "reflect.js",
+        "batch-core.js",
+        "content.js",
+        "batch.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": [
+    "https://www.yilmu.com/*",
+    "https://yilmu.com/*",
+    "https://classroom.google.com/*",
+    "https://drive.google.com/*"
+  ],
+  "icons": {
+    "16": "assets/icon-16.png",
+    "32": "assets/icon-32.png",
+    "48": "assets/icon-48.png",
+    "128": "assets/icon-128.png"
+  }
+}
