@@ -93,3 +93,8 @@ v1.1
 v1.2
 - Butang Hantar semua: jana PDF yang belum ada, lampirkan dan Turn in, sekali pengesahan sahaja.
 - Pilihan untuk isi dan submit RPH yang belum siap di Yilmu dalam proses yang sama.
+
+v1.3
+- Tab Yilmu dimuat semula sendiri selepas extension dikemas kini, supaya Mula tidak lagi tersangkut.
+- Minggu tanpa data RPT (minggu 39, 2 hingga 6 Nov) dilangkau dan direkod, bukan menghentikan minggu selepasnya.
+- Status kerja Pukal, Sambung dan Henti dipindahkan ke atas. Julat asal ikut minggu yang belum lengkap.

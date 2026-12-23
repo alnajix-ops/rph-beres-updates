@@ -124,7 +124,7 @@
   function signature(){return timetableCards().map(c=>c.key+c.state).join(';');}
   globalThis.ARPH_DOM={status,cards,fill,batchCards,cardSubmitted,existingRph,fixReflection,signature};
   chrome.runtime.onMessage.addListener((msg,sender,respond)=>{if(!msg?.type?.startsWith('ARPH_'))return;
-    (async()=>{if(msg.type==='ARPH_STATUS')return status();if(msg.type==='ARPH_OPEN'){const list=cards(),c=list[msg.index];if(!c||c.caption!==msg.caption)return {ok:false,error:'Jadual berubah. Imbas semula.'};c.btn.click();return {ok:true};}if(msg.type==='ARPH_FILL')return await fill(msg);if(msg.type==='ARPH_REFLECT')return await fillReflection(msg);if(msg.type==='ARPH_SUBMIT')return await submit(msg.url);if(msg.type==='ARPH_SESSIONS')return sessions();return {error:'Arahan tidak dikenali.'};})().then(respond).catch(e=>respond({ok:false,error:String(e.message||e)}));return true;
+    (async()=>{if(msg.type==='ARPH_PING')return {ok:true};if(msg.type==='ARPH_STATUS')return status();if(msg.type==='ARPH_OPEN'){const list=cards(),c=list[msg.index];if(!c||c.caption!==msg.caption)return {ok:false,error:'Jadual berubah. Imbas semula.'};c.btn.click();return {ok:true};}if(msg.type==='ARPH_FILL')return await fill(msg);if(msg.type==='ARPH_REFLECT')return await fillReflection(msg);if(msg.type==='ARPH_SUBMIT')return await submit(msg.url);if(msg.type==='ARPH_SESSIONS')return sessions();return {error:'Arahan tidak dikenali.'};})().then(respond).catch(e=>respond({ok:false,error:String(e.message||e)}));return true;
   });
 })();
 

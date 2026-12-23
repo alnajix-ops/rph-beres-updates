@@ -49,6 +49,7 @@ async function doTick(){
    const now=j.week+'|'+range.start+'|'+counts.done+'/'+counts.total+'|'+D.signature();if(now!==calm){calm=now;return}
    const list=D.cards();
    if(list.length&&j.pdfOnly)return advance(j,'Dilangkau: ada RPH belum submit');
+   if(list.some(c=>c.state==='empty')&&![0,1,2,3,4].some(d=>AutoRPH.weekFor(new Date(Date.parse(range.start)+d*864e5).toISOString().slice(0,10))))return advance(j,'Dilangkau: RPT tiada data untuk minggu ini. Isi sendiri di Yilmu');
    if(list.length){
     if(j.attempts>=counts.total+1)return pause(j,'Bilangan cubaan melebihi jumlah sesi. Semak rekod.');
     const x=list[0];const next=await patch(j,{range,phase:'opening',attempts:j.attempts+1,cardKey:x.key,cardState:x.state,priorDone:counts.done,priorTotal:counts.total,checkAt:null,detail:'Membuka '+x.caption});if(next)click(x.btn);return;

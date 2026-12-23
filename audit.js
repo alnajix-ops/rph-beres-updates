@@ -229,6 +229,7 @@ function chips(box, weeks, changed) {
   }));
 }
 const ticked = box => [...$(box).querySelectorAll('input:checked')].map(c => +c.value);
+const ticksAll = box => [...$(box).querySelectorAll('input')].map(c => +c.value);
 function makeButton() {
   const n = ticked('makeList').length;
   $('makeBox').hidden = !$('makeList').children.length; $('make').disabled = !n; $('make').textContent = 'Jana PDF untuk ' + n + ' minggu';
@@ -336,13 +337,13 @@ function doAll() {
     const end = () => sendSay((stop ? 'Dihentikan. ' : '') + sent + ' daripada ' + weeks.length + ' minggu sudah Turn in.' + (sent < weeks.length ? ' Belum selesai: ' + weeks.filter(isOpen).join(', ') + '. ' + $('sendNote').dataset.why : ''));
     $('sendNote').dataset.why = '';
     await prepareNow(); if (stop || !await did()) return end();
+    const need = ticksAll('makeList').filter(w => weeks.includes(w) && !fill.includes(w));
+    if (need.length) { await makeNow(need); if (stop) return end(); }
     if (fill.length) {
       await makeNow(fill, true); if (stop) return end();
       sendSay('Menyemak semula Yilmu...'); const left = await scanY(fill[0], fill.at(-1), false); if (left) await retryY(left); $('progress').hidden = true;
       await prepareNow(); if (stop || !await did()) return end();
     }
-    const need = [...$('makeList').querySelectorAll('input')].map(c => +c.value).filter(w => weeks.includes(w) && !fill.includes(w));
-    if (need.length) { await makeNow(need); if (stop) return end(); }
     // Drive kadang lambat menyenaraikan fail baharu.
     for (let i = 0; i < 4 && (need.length || fill.length) && weeks.some(w => isOpen(w) && finished(data.y[w])); i++) {
       if (i) { sendSay('Menunggu Drive menyenaraikan PDF baharu...'); for (let k = 0; k < 20 && !stop; k++) await sleep(1000); } else await sleep(3000);

@@ -10,6 +10,13 @@ const set=async j=>{
  if(j.phase==='uploading'&&!entries[j.week]?.confirmed&&!entries[j.week]?.yilmuLinked)entries[j.week]={week:j.week,confirmed:false,at:new Date().toISOString()};
  ledger[key]=entries;await chrome.storage.local.set({[KEY]:j,[ledgerKey]:ledger});return j
 };
+// Selepas extension dikemas kini, kod lama dalam tab Yilmu yang terbuka sudah mati. Muat semula tab itu.
+const wake=async id=>{try{if((await chrome.tabs.sendMessage(id,{type:'ARPH_PING'}))?.ok)return}catch{}await chrome.tabs.reload(id)};
+chrome.runtime.onInstalled.addListener(async()=>{
+ const j=await get();if(j?.status==='running')await set({...j,status:['uploading','submitting'].includes(j.phase)?'verify':'paused',rev:j.rev+1,detail:'Extension dikemas kini semasa kerja berjalan. Tekan Sambung atau Henti.'});
+ // Borang yang sedang diedit tidak disentuh.
+ for(const t of await chrome.tabs.query({url:['https://www.yilmu.com/dashboard?*','https://yilmu.com/dashboard?*']}))if(new URL(t.url).pathname==='/dashboard')await wake(t.id).catch(()=>{});
+});
 let chain=Promise.resolve();
 chrome.runtime.onMessage.addListener((m,s,respond)=>{
  if(!m?.type?.startsWith('BATCH_'))return;
@@ -26,7 +33,7 @@ chrome.runtime.onMessage.addListener((m,s,respond)=>{
   if(!/^https:\/\/(www\.)?yilmu\.com$/.test(u.origin)||u.pathname!='/dashboard'||!u.searchParams.get('takwimId'))throw Error('Buka dashboard Yilmu dan pilih takwim 2026.');
   if(!Number.isInteger(m.start)||!Number.isInteger(m.end)||m.start<1||m.end>43||m.start>m.end||m.consent!==true)throw Error('Julat atau persetujuan tidak sah.');
   j={id:crypto.randomUUID(),tabId:tab,base:u.toString(),reflection:m.reflection===true,start:m.start,end:m.end,week:m.start,mode:weeks||m.mode==='auto'?'auto':'review',...(weeks&&{weeks,pdfOnly:m.fill!==true}),status:'running',phase:'scan',rev:0,history:[],detail:'Memulakan minggu '+m.start,range:null,attempts:0};
-const ledger=(await chrome.storage.local.get(ledgerKey))[ledgerKey]||{};j.known=weeks?{}:ledger[scope(j)]||{};return set(j);
+const ledger=(await chrome.storage.local.get(ledgerKey))[ledgerKey]||{};j.known=weeks?{}:ledger[scope(j)]||{};await set(j);await wake(tab);return j;
  }
  if(!j||j.tabId!==tab)throw Error('Tiada kerja dalam tab ini.');
  if(m.type==='BATCH_PATCH'){
@@ -37,6 +44,7 @@ const ledger=(await chrome.storage.local.get(ledgerKey))[ledgerKey]||{};j.known=
  if(m.type==='BATCH_PAUSE'&&j.status==='running')return set({...j,status:'paused',rev:j.rev+1,detail:'Dijeda. Semak laman sebelum sambung.'});
  if(m.type==='BATCH_STOP')return set({...j,status:j.phase==='uploading'?'verify':'stopped',rev:j.rev+1,detail:j.phase==='uploading'?'Dihentikan semasa penghantaran. Sahkan status sebenar; jangan ulang upload.':'Dihentikan; tiada tindakan baharu.'});
  if(m.type==='BATCH_RESUME'&&j.status==='paused'){
+  if(new URL((await chrome.tabs.get(tab)).url).pathname==='/dashboard')await wake(tab);
   if(['manual','findSave','options'].includes(j.phase)||j.detail?.includes('butang Save & Submit tidak dijumpai'))return set({...j,status:'running',phase:'manual',checkAt:null,rev:j.rev+1,detail:'Semak dan hantar draf sendiri. Buka dashboard minggu yang sama dalam tab ini. Jangan ulang penghantaran.'});
   if(['uploading','submitting'].includes(j.phase))return set({...j,status:'verify',rev:j.rev+1,detail:'Tindakan terdahulu tidak pasti. Semak halaman sebelum sambung.'});
   return set({...j,status:'running',phase:'scan',rev:j.rev+1,detail:'Menyemak semula minggu '+j.week});
