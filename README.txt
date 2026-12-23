@@ -98,3 +98,8 @@ v1.3
 - Tab Yilmu dimuat semula sendiri selepas extension dikemas kini, supaya Mula tidak lagi tersangkut.
 - Minggu tanpa data RPT (minggu 39, 2 hingga 6 Nov) dilangkau dan direkod, bukan menghentikan minggu selepasnya.
 - Status kerja Pukal, Sambung dan Henti dipindahkan ke atas. Julat asal ikut minggu yang belum lengkap.
+
+v1.4
+- Hantar semua menyiapkan satu minggu sampai Turn in sebelum ke minggu seterusnya.
+- Betulkan dua sebab Turn in gagal: tajuk tugasan keluar lewat, dan lampiran bermula sebagai Link sebelum menjadi PDF.
+- Minggu yang gagal direkod dan minggu seterusnya diteruskan. Berhenti selepas tiga kegagalan berturut-turut.

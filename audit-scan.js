@@ -191,7 +191,10 @@ async function pageTurnIn(week, title, fileUrl) {
   const dialog = re => [...document.querySelectorAll('[role="dialog"]')].filter(d => visible(d) && re.test(text(d))).at(-1);
 
   if (!await until(panel, 20000)) return fail('Ruangan Your work tidak ditemui. Paparan Classroom mesti dalam bahasa Inggeris.');
-  if (![...document.querySelectorAll('h1')].some(h => visible(h) && text(h) === clean(title))) return fail('Tajuk tugasan tidak sepadan.');
+  // Classroom memaparkan Your work dahulu, tajuk menyusul.
+  if (!await until(() => [...document.querySelectorAll('h1')].some(h => visible(h) && text(h) === clean(title)), 15000)) return fail('Tajuk tugasan tidak sepadan.');
+  // Butang kekal mati sehingga halaman habis dimuatkan.
+  await until(() => done() || button(panel(), /Add or create$/) || button(panel(), /^Turn in$/), 20000);
   await sleep(600);
   if (done()) return { ok: true, already: true };
   if (!/\b(Assigned|Missing)\b/.test(text(panel()))) return fail('Status tugasan bukan Assigned. Semak sendiri.');
@@ -199,8 +202,8 @@ async function pageTurnIn(week, title, fileUrl) {
   if (files().length > 1 || files().length === 1 && !own(files()[0])) return fail('Tugasan sudah ada lampiran lain. Semak sendiri.');
   if (!files().length) {
     const add = button(panel(), /Add or create$/); if (!add) return fail('Butang Add or create tidak ditemui.');
-    add.click();
-    const link = await until(() => { const l = [...document.querySelectorAll('[role="menuitem"]')].filter(e => visible(e) && /(^|\s)Link$/.test(text(e))); return l.length === 1 && l[0]; }, 5000);
+    const item = () => { const l = [...document.querySelectorAll('[role="menuitem"]')].filter(e => visible(e) && /(^|\s)Link$/.test(text(e))); return l.length === 1 && l[0]; };
+    let link; for (let i = 0; i < 3 && !link; i++) { add.click(); link = await until(item, 3000); }
     if (!link) return fail('Pilihan Link tidak ditemui.');
     link.click();
     const box = await until(() => dialog(/^Add link/), 5000), input = box?.querySelector('input');
@@ -211,7 +214,8 @@ async function pageTurnIn(week, title, fileUrl) {
     await sleep(400);
     const ok = button(box, /^Add link$/); if (!ok || input.value !== fileUrl) return fail('Pautan tidak dapat dimasukkan.');
     ok.click();
-    if (!await until(() => files().length, 20000)) return fail('PDF tidak melekat pada tugasan.');
+    // Lampiran bermula sebagai "Link" dan bertukar menjadi PDF selepas beberapa saat.
+    if (!await until(() => files().length === 1 && own(files()[0]), 30000)) return fail('PDF tidak melekat pada tugasan.');
   }
   await sleep(500);
   if (files().length !== 1 || !own(files()[0])) return fail('Lampiran bukan PDF minggu ' + week + '. Belum Turn in.');

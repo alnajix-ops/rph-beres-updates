@@ -198,7 +198,7 @@ async function scanC() {
 }
 // Hantar ke Classroom: cari minggu yang sedia, guru pilih, kemudian lampir dan Turn in.
 const DRIVE = 'https://drive.google.com/drive/u/1/search?q=' + encodeURIComponent('"RPH Report Week" owner:me type:pdf after:2026-01-01');
-let ready = [], lastWhy = '';
+let ready = [];
 const sendSay = t => { $('sendNote').textContent = t; };
 function sendButton() {
   const n = $('sendList').querySelectorAll('input:checked').length;
@@ -234,16 +234,19 @@ function makeButton() {
   const n = ticked('makeList').length;
   $('makeBox').hidden = !$('makeList').children.length; $('make').disabled = !n; $('make').textContent = 'Jana PDF untuk ' + n + ' minggu';
 }
+async function driveFiles() {
+  const r = await withTab(DRIVE, async t => {
+    if (!((await chrome.tabs.get(t.id)).url || '').startsWith('https://drive.google.com/')) throw Error('Drive minta log masuk. Log masuk akaun sekolah dahulu, kemudian cuba lagi.');
+    return inject(t.id, pageDrive, [25000], 'ISOLATED');
+  });
+  if (!r.ok) throw Error(r.error); return r.files;
+}
 async function prepareNow() {
   ready = []; $('sendList').replaceChildren(); $('makeList').replaceChildren(); makeButton();
   sendSay('Membaca status Classroom...'); await scanC();
   if (stop) return sendSay('Dihentikan. Tiada apa dihantar.');
   sendSay('Mencari PDF dalam Drive...');
-  const drive = await withTab(DRIVE, async t => {
-    if (!((await chrome.tabs.get(t.id)).url || '').startsWith('https://drive.google.com/')) throw Error('Drive minta log masuk. Log masuk akaun sekolah dahulu, kemudian cuba lagi.');
-    return inject(t.id, pageDrive, [25000], 'ISOLATED');
-  });
-  if (!drive.ok) throw Error(drive.error);
+  const drive = { files: await driveFiles() };
   const from = Number($('from').value), to = Number($('to').value), why = { pdf: [], many: [], yilmu: [], unread: [] };
   for (let w = from; w <= to; w++) {
     const d = delima(w, data.y[w]); if (d.kind === 'yes' || d.kind === 'returned') continue;
@@ -260,7 +263,7 @@ async function prepareNow() {
   if (why.many.length) out.push('Lebih daripada satu PDF: ' + why.many.join(', ') + '. Padam salinan lama dalam Drive.');
   if (why.yilmu.length) out.push('Belum lengkap di Yilmu: ' + why.yilmu.join(', ') + '.');
   if (why.unread.length) out.push('Status belum pasti: ' + why.unread.join(', ') + '. Tekan Semak semua sekarang.');
-  sendSay(out.join(' ')); lastWhy = out.slice(1).join(' ');
+  sendSay(out.join(' '));
 }
 const prepare = () => exclusive(() => { $('sendLog').replaceChildren(); return prepareNow(); });
 const logWeek = (w, t, good) => { $('sendLog').append(el('li', good ? 'good' : 'bad', 'Minggu ' + w + ': ' + t)); };
@@ -270,21 +273,24 @@ const makePdf = weeks => exclusive(async () => {
   if (stop) return sendSay('Dihentikan.');
   await sleep(3000); await prepareNow();
 });
-async function makeNow(weeks, fill = false) {
+async function makeNow(weeks, fill = false, tag = '') {
   const home = await chrome.tabs.getCurrent();
-  const t = await chrome.tabs.create({ url: weekURL(weeks[0]), active: true }); let j, keep = false;
+  const t = await chrome.tabs.create({ url: weekURL(weeks[0]), active: true }); let j, keep = false, bad = '';
   const rpc = async (type, extra) => { const r = await chrome.runtime.sendMessage({ type, tabId: t.id, ...extra }); if (!r?.ok) throw Error(r?.error || 'Extension tidak menjawab.'); return r.job; };
   try {
     await waitLoaded(t.id, 30000); j = await rpc('BATCH_START', { weeks, fill, reflection: fill, consent: true });
     while (j?.status === 'running') {
       if (stop) { j = await rpc('BATCH_STOP'); break; }
-      sendSay((fill ? 'Menyiapkan RPH minggu ' : 'Menjana PDF minggu ') + j.week + '. Biarkan tab Yilmu terbuka di depan.'); await sleep(1000); j = await rpc('BATCH_GET');
+      sendSay((tag || 'Minggu ' + j.week + '. ') + (fill ? 'Menyiapkan RPH dan PDF' : 'Menjana PDF') + '. Biarkan tab Yilmu terbuka di depan.'); await sleep(1000); j = await rpc('BATCH_GET');
     }
-    for (const x of j?.history || []) { const good = /PDF sudah masuk Drive/.test(x.status); logWeek(x.week, good ? 'PDF sudah masuk Drive.' : x.status + '.', good); }
-    if (['paused', 'verify'].includes(j?.status)) { keep = true; throw Error('Berhenti di minggu ' + j.week + '. ' + j.detail + ' Tab Yilmu dibiarkan terbuka supaya kau boleh semak.'); }
+    for (const x of j?.history || []) { const good = /PDF sudah masuk Drive/.test(x.status); if (!good) bad = x.status + '.'; if (!tag) logWeek(x.week, good ? 'PDF sudah masuk Drive.' : bad, good); }
+    if (tag && j?.status === 'paused') { bad = j.detail; await rpc('BATCH_STOP'); }
+    else if (tag && j?.status === 'verify') { keep = true; return { error: j.detail, lock: true }; }
+    else if (['paused', 'verify'].includes(j?.status)) { keep = true; throw Error('Berhenti di minggu ' + j.week + '. ' + j.detail + ' Tab Yilmu dibiarkan terbuka supaya kau boleh semak.'); }
   } finally {
     if (!keep) { try { await chrome.tabs.remove(t.id); } catch {} if (home?.id) try { await chrome.tabs.update(home.id, { active: true }); } catch {} }
   }
+  return { error: bad || (j?.history?.length ? '' : 'Yilmu tidak menjana PDF.') };
 }
 function remake() {
   const raw = $('remakeWeeks').value.trim(), weeks = [...new Set(raw.split(/[\s,]+/).map(Number))].sort((a, b) => a - b);
@@ -333,24 +339,48 @@ function doAll() {
   const p = plan(), fill = $('fillToo').checked ? p.part : [], weeks = [...p.full, ...fill].sort((a, b) => a - b);
   if (!weeks.length || !confirm('Turn in RPH minggu ' + weeks.join(', ') + ' ke RPH GURU BESAR 2026?' + (fill.length ? '\n\nMinggu ' + fill.join(', ') + ' akan diisi ikut RPT dan disubmit di Yilmu dahulu.' : '') + '\n\nBiarkan Chrome terbuka di depan sehingga siap.')) return;
   exclusive(async () => {
-    $('sendLog').replaceChildren(); let sent = 0; const did = async () => { const r = await sendNow(weeks); sent += r.sent; return r.ok && !stop; };
-    const end = () => sendSay((stop ? 'Dihentikan. ' : '') + sent + ' daripada ' + weeks.length + ' minggu sudah Turn in.' + (sent < weeks.length ? ' Belum selesai: ' + weeks.filter(isOpen).join(', ') + '. ' + $('sendNote').dataset.why : ''));
-    $('sendNote').dataset.why = '';
-    await prepareNow(); if (stop || !await did()) return end();
-    const need = ticksAll('makeList').filter(w => weeks.includes(w) && !fill.includes(w));
-    if (need.length) { await makeNow(need); if (stop) return end(); }
-    if (fill.length) {
-      await makeNow(fill, true); if (stop) return end();
-      sendSay('Menyemak semula Yilmu...'); const left = await scanY(fill[0], fill.at(-1), false); if (left) await retryY(left); $('progress').hidden = true;
-      await prepareNow(); if (stop || !await did()) return end();
+    $('sendLog').replaceChildren(); let sent = 0, row = 0, links = {}, why = '';
+    sendSay('Membaca status Classroom...'); await scanC();
+    let files = stop ? [] : await driveFiles();
+    if (!stop) await withTab(CWORK, async t => {
+      const list = await inject(t.id, pageClassroom, [WEEKS, 40000], 'ISOLATED'); if (!list.ok) throw Error(list.error);
+      sendSay('Mengambil alamat tugasan...'); links = (await inject(t.id, pageLinks, [weeks.filter(isOpen)], 'ISOLATED')).links || {};
+    });
+    // Satu minggu disiapkan sampai Turn in sebelum minggu seterusnya.
+    for (const w of weeks) {
+      if (stop) break;
+      if (!isOpen(w)) { sent++; continue; }
+      const y = data.y[w], task = data.c.find(x => x.week === w && x.start === y.range.start), tag = 'Minggu ' + w + ' (' + (weeks.indexOf(w) + 1) + ' daripada ' + weeks.length + '). ';
+      let error = !task || !links[w] || !new URL(links[w]).pathname.includes('/c/ODM4MjM3Mjg4MTI1/a/') ? 'Tugasan di Classroom tidak ditemui.' : '', file;
+      if (!error) {
+        const old = files.filter(f => f.week === w);
+        if (finished(y) && old.length === 1) file = old[0];
+        else {
+          const m = await makeNow([w], fill.includes(w), tag); if (stop) break;
+          if (m.lock) { logWeek(w, m.error); why = 'Semak tab Yilmu yang dibiarkan terbuka, kemudian tekan semula.'; break; }
+          error = m.error;
+          if (!error) {
+            data.y[w] = { ...y, submitted: y.total, empty: 0, draft: 0, noreflect: 0, unknown: 0 }; await save();
+            // PDF baharu ialah yang belum ada dalam senarai tadi.
+            for (let i = 0; i < 8 && !file && !stop; i++) {
+              sendSay(tag + 'Mencari PDF dalam Drive...'); await sleep(i ? 6000 : 2000);
+              files = await driveFiles(); file = files.find(f => f.week === w && !old.some(o => o.id === f.id));
+            }
+            if (stop) break;
+            if (!file) error = 'PDF sudah dijana tapi belum muncul dalam Drive. Tekan semula sebentar lagi.';
+          }
+        }
+      }
+      if (!error) {
+        sendSay(tag + 'Melampirkan PDF dan Turn in...');
+        const r = await withTab(links[w], t => inject(t.id, pageTurnIn, [w, task.title, 'https://drive.google.com/file/d/' + file.id + '/view'], 'ISOLATED'));
+        if (r.ok) { task.status = 'Turned in'; sent++; row = 0; await save(); render(); logWeek(w, r.already ? 'Memang sudah Turn in.' : 'Sudah Turn in.', true); continue; }
+        error = r.error;
+      }
+      logWeek(w, error); if (++row === 3) { why = 'Berhenti selepas tiga kegagalan berturut-turut.'; break; }
     }
-    // Drive kadang lambat menyenaraikan fail baharu.
-    for (let i = 0; i < 4 && (need.length || fill.length) && weeks.some(w => isOpen(w) && finished(data.y[w])); i++) {
-      if (i) { sendSay('Menunggu Drive menyenaraikan PDF baharu...'); for (let k = 0; k < 20 && !stop; k++) await sleep(1000); } else await sleep(3000);
-      if (stop) return end(); await prepareNow(); if (stop || !await did()) return end();
-      if (![...$('makeList').querySelectorAll('input')].some(c => weeks.includes(+c.value))) break;
-    }
-    $('sendNote').dataset.why = lastWhy; end();
+    const left = weeks.filter(isOpen); render();
+    sendSay((stop ? 'Dihentikan. ' : '') + sent + ' daripada ' + weeks.length + ' minggu sudah Turn in.' + (left.length ? ' Belum selesai: ' + left.join(', ') + '. ' + why : ''));
   });
 }
 $('all').onclick = doAll; $('fillToo').onchange = allButton; $('from').oninput = $('to').oninput = allButton;

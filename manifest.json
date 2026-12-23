@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RPH Beres",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Semak, isi dan hantar RPH di Yilmu dan Google Classroom.",
   "permissions": [
     "activeTab",
