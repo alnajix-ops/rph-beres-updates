@@ -32,7 +32,7 @@ function click(e){if(!visible(e)||e.disabled||e.getAttribute('aria-disabled')===
 function dash(j){const url=new URL(j.base);url.searchParams.set('week',j.week);return url}
 function atDash(j){const u=new URL(location.href),v=dash(j);return u.pathname==='/dashboard'&&u.searchParams.get('week')===String(j.week)&&u.searchParams.get('takwimId')===v.searchParams.get('takwimId')}
 async function patch(j,p){let r=await send({type:'BATCH_PATCH',id:j.id,rev:j.rev,patch:p});return r.ok?r.job:null}
-async function advance(j,status){const week=j.weeks?j.weeks.find(w=>w>j.week)??j.end+1:j.week+1;let history=[...j.history,{week:j.week,status,at:new Date().toISOString()}];await patch(j,{history,week,phase:'scan',range:null,attempts:0,resetSelection:false,inspectOnly:false,status:j.week>=j.end?'done':'running',detail:'Minggu '+j.week+': '+status+(j.week>=j.end?'. Buka laporan dan guna Hantar ke Classroom.':'. Teruskan minggu berikutnya.')});}
+async function advance(j,status){const week=j.weeks?j.weeks.find(w=>w>j.week)??j.end+1:j.week+1;let history=[...j.history,{week:j.week,status,at:new Date().toISOString()}];await patch(j,{history,week,phase:'scan',range:null,attempts:0,resetSelection:false,inspectOnly:false,status:j.week>=j.end?'done':'running',detail:'Minggu '+j.week+': '+status+(j.week>=j.end?'. Buka laporan dan tekan Hantar semua.':'. Teruskan minggu berikutnya.')});}
 async function pause(j,detail,verify=false){await patch(j,{status:verify?'verify':'paused',detail});}
 function waitExpired(ms=18000){return Date.now()-phaseTime>ms}
 async function doTick(){

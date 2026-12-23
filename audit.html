@@ -10,11 +10,15 @@
  <details><summary>Pilihan semakan</summary><div class="opts"><label>Dari minggu <input id="from" type="number" min="1" max="43" value="1"></label><label>hingga <input id="to" type="number" min="1" max="43" value="43"></label><label class="tick"><input id="full" type="checkbox"> Semak semula minggu yang sudah lengkap di Yilmu</label></div></details>
 </section>
 <section id="sendBox" aria-labelledby="sendTitle"><h2 id="sendTitle">Hantar ke Classroom</h2>
- <p id="sendNote">Lampirkan PDF dari Drive pada tugasan minggu yang sama, kemudian Turn in. Kau pilih minggu dahulu sebelum apa-apa dihantar.</p>
+ <p id="sendNote">Satu butang untuk semua: jana PDF yang belum ada, lampirkan pada tugasan minggu yang sama dan Turn in.</p>
+ <label class="tick"><input id="fillToo" type="checkbox"> Isi dan submit juga RPH yang belum siap di Yilmu</label>
+ <div class="actions" id="allBox"><button id="all" class="primary"></button></div>
+ <details id="oneByOne"><summary>Pilih minggu sendiri</summary>
  <div id="sendList" class="chips" role="group" aria-label="Minggu untuk dihantar"></div>
- <div class="actions"><button id="prepare" class="secondary">Cari minggu yang sedia</button><button id="send" class="primary" hidden></button></div>
+ <div class="actions"><button id="prepare" class="secondary">Cari minggu yang sedia</button><button id="send" class="secondary" hidden></button></div>
  <div id="makeBox" hidden><h3>Belum ada PDF dalam Drive</h3><p class="note">Yilmu akan jana PDF bagi minggu yang bertanda dan simpan dalam Drive. RPH yang belum submit tidak disentuh.</p>
  <div id="makeList" class="chips" role="group" aria-label="Minggu untuk dijana PDF"></div><div class="actions"><button id="make" class="secondary"></button></div></div>
+ </details>
  <ul id="sendLog"></ul>
  <details><summary>RPH dah diedit selepas PDF dibuat?</summary><p class="note">PDF lama tidak ikut berubah. Kalau minggu itu sudah Turn in, buka tugasannya di Classroom, tekan Unsubmit dan buang PDF lama. Padam juga PDF lama dalam Drive. Kemudian jana yang baharu di sini dan hantar.</p>
  <div class="opts"><label>Minggu <input id="remakeWeeks" type="text" placeholder="5, 12" size="10"></label><button id="remake" class="secondary">Jana PDF semula</button></div></details>

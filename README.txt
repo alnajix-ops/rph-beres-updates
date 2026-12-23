@@ -89,3 +89,7 @@ v1.1
 - Jana PDF semula untuk minggu yang RPHnya sudah diedit. Pautan Edit di Yilmu ditambah dalam senarai minggu.
 - Kemas kini dari GitHub (alnajix-ops/rph-beres-updates). Pilih folder extension sekali, kemudian tekan Kemas kini sekarang.
 - Kerja Pukal yang tabnya sudah ditutup tidak lagi menghalang kerja baharu.
+
+v1.2
+- Butang Hantar semua: jana PDF yang belum ada, lampirkan dan Turn in, sekali pengesahan sahaja.
+- Pilihan untuk isi dan submit RPH yang belum siap di Yilmu dalam proses yang sama.

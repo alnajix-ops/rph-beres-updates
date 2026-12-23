@@ -42,12 +42,7 @@ function delima(w, y) {
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const day = iso => { const [, m, d] = iso.split('-'); return +d + ' ' + (+m === 8 ? 'Ogos' : MONTHS[m - 1].slice(0, 3)); };
 const FILTERS = [['all', 'Semua'], ['empty', 'Belum buat'], ['draft', 'Belum submit'], ['noreflect', 'Tanpa refleksi'], ['delima', 'Belum Turn in'], ['done', 'Beres'], ['unknown', 'Perlu disemak']];
-let filter = 'all', picked = 0, uploads = {};
-// Minggu yang Pukal pernah upload melalui Yilmu.
-async function loadUploads() {
-  const all = (await chrome.storage.local.get('arph_delima_ledger')).arph_delima_ledger || {};
-  uploads = {}; for (const [k, v] of Object.entries(all)) if (k.includes('|' + CAL + '|')) Object.assign(uploads, v);
-}
+let filter = 'all', picked = 0;
 function inspect(w) {
   const y = data.y[w], good = !!y?.ok, d = delima(w, y);
   const flags = {
@@ -67,7 +62,7 @@ function todo({ w, y, good, d }) {
   if (y.draft) out.push('Submit ' + y.draft + ' draf');
   if (y.noreflect) out.push('Isi refleksi untuk ' + y.noreflect + ' RPH');
   if (y.unknown) out.push('Semak ' + y.unknown + ' kad di Yilmu');
-  if (!out.length && d.kind === 'no') out.push(uploads[w]?.yilmuLinked || uploads[w]?.confirmed ? 'Guna Hantar ke Classroom di atas' : 'Jana PDF dan hantar, guna Hantar ke Classroom di atas');
+  if (!out.length && d.kind === 'no') out.push('Tekan Hantar semua di atas');
   if (!out.length && d.kind !== 'yes') out.push('Semak status di Classroom');
   return out.join(', kemudian ') || 'Beres';
 }
@@ -89,6 +84,7 @@ function render() {
     b.setAttribute('aria-label', b.title); b.onclick = () => pick(x.w); box.append(b);
   }
 
+  allButton();
   $('filters').replaceChildren(...FILTERS.map(([k, name]) => {
     const b = el('button', '', name); b.append(el('b', '', count(k))); b.setAttribute('aria-pressed', k === filter);
     b.dataset.filter = k; b.onclick = () => { filter = k; picked = 0; render(); $('filters').querySelector('[data-filter=' + k + ']').focus(); }; return b;
@@ -202,7 +198,7 @@ async function scanC() {
 }
 // Hantar ke Classroom: cari minggu yang sedia, guru pilih, kemudian lampir dan Turn in.
 const DRIVE = 'https://drive.google.com/drive/u/1/search?q=' + encodeURIComponent('"RPH Report Week" owner:me type:pdf after:2026-01-01');
-let ready = [];
+let ready = [], lastWhy = '';
 const sendSay = t => { $('sendNote').textContent = t; };
 function sendButton() {
   const n = $('sendList').querySelectorAll('input:checked').length;
@@ -221,11 +217,11 @@ async function withTab(url, fn) {
 async function exclusive(fn) {
   if (active) return;
   active = true; stop = false;
-  for (const id of [...CONTROLS, 'prepare', 'send', 'make', 'remake']) $(id).disabled = true;
+  for (const id of [...CONTROLS, 'prepare', 'send', 'make', 'remake', 'all', 'fillToo']) $(id).disabled = true;
   $('stop').hidden = false; $('both').hidden = true;
   try { await fn(); } catch (e) { sendSay(e.message); }
-  active = false; for (const id of [...CONTROLS, 'prepare', 'remake']) $(id).disabled = false;
-  $('stop').hidden = true; $('both').hidden = false; sendButton(); makeButton();
+  active = false; for (const id of [...CONTROLS, 'prepare', 'remake', 'fillToo']) $(id).disabled = false;
+  $('stop').hidden = true; $('both').hidden = false; sendButton(); makeButton(); allButton();
 }
 function chips(box, weeks, changed) {
   $(box).replaceChildren(...weeks.map(w => {
@@ -263,37 +259,44 @@ async function prepareNow() {
   if (why.many.length) out.push('Lebih daripada satu PDF: ' + why.many.join(', ') + '. Padam salinan lama dalam Drive.');
   if (why.yilmu.length) out.push('Belum lengkap di Yilmu: ' + why.yilmu.join(', ') + '.');
   if (why.unread.length) out.push('Status belum pasti: ' + why.unread.join(', ') + '. Tekan Semak semua sekarang.');
-  sendSay(out.join(' '));
+  sendSay(out.join(' ')); lastWhy = out.slice(1).join(' ');
 }
 const prepare = () => exclusive(() => { $('sendLog').replaceChildren(); return prepareNow(); });
+const logWeek = (w, t, good) => { $('sendLog').append(el('li', good ? 'good' : 'bad', 'Minggu ' + w + ': ' + t)); };
 // Yilmu menjana PDF minggu demi minggu dalam tab di depan. Tiada RPH diisi atau disubmit.
 const makePdf = weeks => exclusive(async () => {
-  $('sendLog').replaceChildren(); const home = await chrome.tabs.getCurrent();
+  $('sendLog').replaceChildren(); await makeNow(weeks);
+  if (stop) return sendSay('Dihentikan.');
+  await sleep(3000); await prepareNow();
+});
+async function makeNow(weeks, fill = false) {
+  const home = await chrome.tabs.getCurrent();
   const t = await chrome.tabs.create({ url: weekURL(weeks[0]), active: true }); let j, keep = false;
   const rpc = async (type, extra) => { const r = await chrome.runtime.sendMessage({ type, tabId: t.id, ...extra }); if (!r?.ok) throw Error(r?.error || 'Extension tidak menjawab.'); return r.job; };
   try {
-    await waitLoaded(t.id, 30000); j = await rpc('BATCH_START', { weeks, reflection: false, consent: true });
+    await waitLoaded(t.id, 30000); j = await rpc('BATCH_START', { weeks, fill, reflection: fill, consent: true });
     while (j?.status === 'running') {
       if (stop) { j = await rpc('BATCH_STOP'); break; }
-      sendSay('Menjana PDF minggu ' + j.week + '. Biarkan tab Yilmu terbuka di depan.'); await sleep(1000); j = await rpc('BATCH_GET');
+      sendSay((fill ? 'Menyiapkan RPH minggu ' : 'Menjana PDF minggu ') + j.week + '. Biarkan tab Yilmu terbuka di depan.'); await sleep(1000); j = await rpc('BATCH_GET');
     }
-    for (const x of j?.history || []) { const good = /PDF sudah masuk Drive/.test(x.status); $('sendLog').append(el('li', good ? 'good' : 'bad', 'Minggu ' + x.week + ': ' + (good ? 'PDF sudah masuk Drive.' : x.status + '.'))); }
+    for (const x of j?.history || []) { const good = /PDF sudah masuk Drive/.test(x.status); logWeek(x.week, good ? 'PDF sudah masuk Drive.' : x.status + '.', good); }
     if (['paused', 'verify'].includes(j?.status)) { keep = true; throw Error('Berhenti di minggu ' + j.week + '. ' + j.detail + ' Tab Yilmu dibiarkan terbuka supaya kau boleh semak.'); }
   } finally {
     if (!keep) { try { await chrome.tabs.remove(t.id); } catch {} if (home?.id) try { await chrome.tabs.update(home.id, { active: true }); } catch {} }
   }
-  if (stop) return sendSay('Dihentikan.');
-  await sleep(3000); await prepareNow();
-});
+}
 function remake() {
   const raw = $('remakeWeeks').value.trim(), weeks = [...new Set(raw.split(/[\s,]+/).map(Number))].sort((a, b) => a - b);
   if (!raw || !weeks.every(w => Number.isInteger(w) && w >= 1 && w <= WEEKS)) return sendSay('Tulis nombor minggu antara 1 dan 43, contohnya 5, 12.');
   makePdf(weeks);
 }
 const sendAll = () => exclusive(async () => {
-  const pick = new Set([...$('sendList').querySelectorAll('input:checked')].map(c => +c.value)), jobs = ready.filter(x => pick.has(x.week));
-  const log = (w, t, good) => { $('sendLog').append(el('li', good ? 'good' : 'bad', 'Minggu ' + w + ': ' + t)); };
-  $('sendLog').replaceChildren(); let sent = 0, row = 0;
+  const weeks = ticked('sendList'); $('sendLog').replaceChildren(); const r = await sendNow(weeks);
+  sendSay((stop ? 'Dihentikan. ' : '') + r.sent + ' daripada ' + weeks.length + ' minggu sudah Turn in.');
+});
+async function sendNow(weeks) {
+  const jobs = ready.filter(x => weeks.includes(x.week)), log = logWeek; let sent = 0, row = 0;
+  if (!jobs.length) return { sent, ok: true };
   await withTab(CWORK, async t => {
     sendSay('Membuka senarai tugasan...');
     const list = await inject(t.id, pageClassroom, [WEEKS, 40000], 'ISOLATED'); if (!list.ok) throw Error(list.error);
@@ -312,8 +315,44 @@ const sendAll = () => exclusive(async () => {
     }
   });
   for (const c of [...$('sendList').querySelectorAll('input')]) if (!ready.some(x => x.week === +c.value)) c.closest('label').remove();
-  sendSay((stop ? 'Dihentikan. ' : '') + sent + ' daripada ' + jobs.length + ' minggu sudah Turn in.');
-});
+  return { sent, ok: row < 2 };
+}
+// Satu butang. Minggu yang dipersetujui sahaja disentuh. Yang sudah ada PDF dihantar dahulu.
+const isOpen = w => !['yes', 'returned'].includes(delima(w, data.y[w]).kind);
+function plan() {
+  const from = Number($('from').value) || 1, to = Number($('to').value) || WEEKS, full = [], part = [];
+  for (let w = from; w <= Math.min(to, WEEKS); w++) { const y = data.y[w]; if (!y?.ok || !y.total || !isOpen(w)) continue; (finished(y) ? full : part).push(w); }
+  return { full, part };
+}
+function allButton() {
+  const p = plan(), n = p.full.length + ($('fillToo').checked ? p.part.length : 0), seen = Object.keys(data.y).length;
+  $('all').textContent = n ? 'Hantar semua ' + n + ' minggu' : seen ? 'Tiada minggu untuk dihantar' : 'Semak semua dahulu'; $('all').disabled = active || !n;
+}
+function doAll() {
+  const p = plan(), fill = $('fillToo').checked ? p.part : [], weeks = [...p.full, ...fill].sort((a, b) => a - b);
+  if (!weeks.length || !confirm('Turn in RPH minggu ' + weeks.join(', ') + ' ke RPH GURU BESAR 2026?' + (fill.length ? '\n\nMinggu ' + fill.join(', ') + ' akan diisi ikut RPT dan disubmit di Yilmu dahulu.' : '') + '\n\nBiarkan Chrome terbuka di depan sehingga siap.')) return;
+  exclusive(async () => {
+    $('sendLog').replaceChildren(); let sent = 0; const did = async () => { const r = await sendNow(weeks); sent += r.sent; return r.ok && !stop; };
+    const end = () => sendSay((stop ? 'Dihentikan. ' : '') + sent + ' daripada ' + weeks.length + ' minggu sudah Turn in.' + (sent < weeks.length ? ' Belum selesai: ' + weeks.filter(isOpen).join(', ') + '. ' + $('sendNote').dataset.why : ''));
+    $('sendNote').dataset.why = '';
+    await prepareNow(); if (stop || !await did()) return end();
+    if (fill.length) {
+      await makeNow(fill, true); if (stop) return end();
+      sendSay('Menyemak semula Yilmu...'); const left = await scanY(fill[0], fill.at(-1), false); if (left) await retryY(left); $('progress').hidden = true;
+      await prepareNow(); if (stop || !await did()) return end();
+    }
+    const need = [...$('makeList').querySelectorAll('input')].map(c => +c.value).filter(w => weeks.includes(w) && !fill.includes(w));
+    if (need.length) { await makeNow(need); if (stop) return end(); }
+    // Drive kadang lambat menyenaraikan fail baharu.
+    for (let i = 0; i < 4 && (need.length || fill.length) && weeks.some(w => isOpen(w) && finished(data.y[w])); i++) {
+      if (i) { sendSay('Menunggu Drive menyenaraikan PDF baharu...'); for (let k = 0; k < 20 && !stop; k++) await sleep(1000); } else await sleep(3000);
+      if (stop) return end(); await prepareNow(); if (stop || !await did()) return end();
+      if (![...$('makeList').querySelectorAll('input')].some(c => weeks.includes(+c.value))) break;
+    }
+    $('sendNote').dataset.why = lastWhy; end();
+  });
+}
+$('all').onclick = doAll; $('fillToo').onchange = allButton; $('from').oninput = $('to').oninput = allButton;
 $('prepare').onclick = prepare; $('send').onclick = sendAll; $('make').onclick = () => makePdf(ticked('makeList')); $('remake').onclick = remake;
 
 const CONTROLS = ['both', 'yilmu', 'classroom', 'from', 'to', 'full'];
@@ -322,7 +361,7 @@ async function run(mode) {
   const from = Number($('from').value), to = Number($('to').value);
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > WEEKS || from > to) { say('Pilih minggu antara 1 dan 43. Minggu mula tak boleh lebih besar daripada minggu akhir.'); return; }
   active = true; stop = false; const began = Date.now();
-  for (const id of [...CONTROLS, 'prepare', 'send', 'make', 'remake']) $(id).disabled = true; $('stop').hidden = false; $('both').hidden = true;
+  for (const id of [...CONTROLS, 'prepare', 'send', 'make', 'remake', 'all', 'fillToo']) $(id).disabled = true; $('stop').hidden = false; $('both').hidden = true;
   const errors = [];
   let left;
   await Promise.all([
@@ -330,11 +369,11 @@ async function run(mode) {
     mode !== 'c' && scanY(from, to, $('full').checked).then(x => { left = x; }).catch(e => errors.push('Yilmu: ' + e.message))
   ]);
   if (left) try { await retryY(left); } catch (e) { errors.push('Yilmu: ' + e.message); }
-  await loadUploads(); render();
+  render();
   const failed = Object.entries(data.y).filter(([w, y]) => +w >= from && +w <= to && !y.ok).map(([w]) => w);
   if (mode !== 'c' && !stop && failed.length) errors.push('Minggu gagal dibaca: ' + failed.join(', ') + '. Tekan semak sekali lagi.');
   say((stop ? 'Semakan dihentikan. Hasil setakat ini disimpan.' : 'Semakan selesai dalam ' + Math.round((Date.now() - began) / 1000) + ' saat.') + (errors.length ? ' ' + errors.join(' ') : ''));
-  active = false; for (const id of [...CONTROLS, 'prepare', 'send', 'make', 'remake']) $(id).disabled = false; sendButton(); makeButton(); $('stop').hidden = true; $('both').hidden = false; $('progress').hidden = true;
+  active = false; for (const id of [...CONTROLS, 'prepare', 'send', 'make', 'remake', 'all', 'fillToo']) $(id).disabled = false; sendButton(); makeButton(); allButton(); $('stop').hidden = true; $('both').hidden = false; $('progress').hidden = true;
 }
 $('both').onclick = () => run('both'); $('yilmu').onclick = () => run('y'); $('classroom').onclick = () => run('c');
 $('stop').onclick = () => { stop = true; say('Menghentikan semakan...'); };
@@ -345,6 +384,6 @@ function lastSeen() {
 (async () => {
   const old = (await chrome.storage.local.get(key))[key];
   if (old?.y && Array.isArray(old.c)) { data = old; say(lastSeen()); }
-  await loadUploads(); render();
+  render();
   if (new URL(location.href).searchParams.get('mula') === '1') { history.replaceState(null, '', location.pathname); run('both'); }
 })();

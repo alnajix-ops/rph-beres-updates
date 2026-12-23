@@ -25,7 +25,7 @@ chrome.runtime.onMessage.addListener((m,s,respond)=>{
   const t=await chrome.tabs.get(tab),u=new URL(t.url);
   if(!/^https:\/\/(www\.)?yilmu\.com$/.test(u.origin)||u.pathname!='/dashboard'||!u.searchParams.get('takwimId'))throw Error('Buka dashboard Yilmu dan pilih takwim 2026.');
   if(!Number.isInteger(m.start)||!Number.isInteger(m.end)||m.start<1||m.end>43||m.start>m.end||m.consent!==true)throw Error('Julat atau persetujuan tidak sah.');
-  j={id:crypto.randomUUID(),tabId:tab,base:u.toString(),reflection:m.reflection===true,start:m.start,end:m.end,week:m.start,mode:weeks||m.mode==='auto'?'auto':'review',...(weeks&&{weeks,pdfOnly:true}),status:'running',phase:'scan',rev:0,history:[],detail:'Memulakan minggu '+m.start,range:null,attempts:0};
+  j={id:crypto.randomUUID(),tabId:tab,base:u.toString(),reflection:m.reflection===true,start:m.start,end:m.end,week:m.start,mode:weeks||m.mode==='auto'?'auto':'review',...(weeks&&{weeks,pdfOnly:m.fill!==true}),status:'running',phase:'scan',rev:0,history:[],detail:'Memulakan minggu '+m.start,range:null,attempts:0};
 const ledger=(await chrome.storage.local.get(ledgerKey))[ledgerKey]||{};j.known=weeks?{}:ledger[scope(j)]||{};return set(j);
  }
  if(!j||j.tabId!==tab)throw Error('Tiada kerja dalam tab ini.');

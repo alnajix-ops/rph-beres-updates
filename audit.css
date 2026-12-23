@@ -34,3 +34,4 @@ td a{font-weight:600;white-space:nowrap;text-underline-offset:3px;padding:8px 0}
 @media(max-width:640px){.wrap{padding:0 16px}nav{gap:14px;font-size:14px}main.wrap{padding-top:28px}.wk{width:46px}}
 #sendNote,.note{color:var(--soft);max-width:75ch;margin-bottom:16px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips:not(:empty){margin-bottom:16px}.chips label{display:flex;align-items:center;gap:8px;background:var(--tint);border-radius:6px;padding:9px 14px;font-weight:600;cursor:pointer}#sendLog{list-style:none;padding:0;margin:16px 0 0}#sendLog li{padding:7px 0;border-bottom:1px solid var(--line)}#sendLog .bad{color:var(--merah)}#sendLog .good{color:var(--hijau)}
 #sendBox h3{margin:28px 0 6px}#sendBox details{margin-top:20px}#verTop{background:var(--stabilo);color:var(--ink);border:0;border-radius:6px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}#remakeWeeks{width:9em}
+#sendBox .tick{display:flex;align-items:center;gap:8px}#allBox{margin-top:14px}
